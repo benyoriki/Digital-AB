@@ -1,4 +1,14 @@
-# ADS (Abi Digital Solutions) — v12 "Tukang Digital"
+# ADS (Abi Digital Solutions) — v21 "Living Bonsai: Akar Pohon"
+Semua fitur lama tetap: WhatsApp, tema terang/gelap, PWA, SEO, FAQ, form, portfolio, loader.
+
+## Baru di v21
+- Pohon diganti dengan pohon akar berpilin dari gambar yang Anda kirim: `assets/bonsai/root.webp` (footer, berdiri di lantai kayu + plakat ADS) dan `assets/bonsai/branch.webp` (hero, cabang masuk dari tepi kanan). Total aset bonsai ±350 KB, dimuat lazy di footer.
+- Latar halaman tetap tekstur kayu gelap/terang. Lebah hinggap di bunga kecil pada pohon, capung hinggap di ujung sulur.
+- Service worker: `ads-v21`.
+
+## Pasang
+Upload SEMUA isi folder ke root repo GitHub (termasuk `assets/bonsai/`, `bonsai.js`, `bonsai.css`), buka sekali lalu muat ulang.
+
 Website HTML + CSS + JavaScript murni (tanpa build, tanpa library). Konsep: walnut hangat + kuningan + motif penggaris, dengan mode gelap & terang otomatis.
 
 ## Pasang

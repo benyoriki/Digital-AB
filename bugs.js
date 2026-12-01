@@ -1,6 +1,7 @@
-/* ADS — serangga canvas v4 (ringan, tanpa library, satu canvas).
+/* ADS v19 — serangga canvas + ekosistem bonsai: lebah mencari bunga & mengisap nektar, capung hinggap di ranting, terbang melintas depan layar.
+   (dasar: serangga canvas v4 (ringan, tanpa library, satu canvas).
    - Capung: meluncur cepat lalu melayang, hinggap di tombol/judul. Lebah: berdengung & melayang.
-   Berhenti saat tab tersembunyi / reduce-motion / hemat data. */
+   Berhenti saat tab tersembunyi / reduce-motion / hemat data.) */
 (() => {
   "use strict";
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,7 +21,7 @@
   let W = 0, H = 0, DPR = 1;
   const small = () => W < 700;
   function resize() {
-    DPR = Math.min(devicePixelRatio || 1, small() ? 1.75 : 2);
+    DPR = Math.min(devicePixelRatio || 1, small() ? 1.5 : 2);
     W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   }
@@ -51,9 +52,12 @@
   addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
   addEventListener("pointerdown", e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
   addEventListener("pointerleave", () => { mouse.x = mouse.y = -999; });
-  const PERCH_SEL = ".btn,.tag,.chip,h2,.proj,.stats b,.badge,.why .ic,.lap,.pho";
+  const PERCH_SEL = ".btn,.tag,.chip,h2,.stats b,.badge,.why .ic";
+  const vis = (r, m) => r.top > 80 && r.bottom < H - 20 && r.left > -5 && r.right < W + 5;
+  const pickFlower = (bx, by) => { const ok = []; for (const el of document.querySelectorAll(".bz-fp")) { const r = el.getBoundingClientRect(); if (vis(r)) ok.push({ el, u: .5, fl: 1, d: Math.hypot(r.left - bx, r.top - by) }); } if (!ok.length) return null; ok.sort((a, b) => a.d - b.d); return ok[(Math.random() * Math.min(3, ok.length)) | 0]; };
 
   function pickPerch() {
+    if (Math.random() < .7) { const tw = [...document.querySelectorAll(".bz-tw")].filter(e => vis(e.getBoundingClientRect())); if (tw.length) return { el: tw[(Math.random() * tw.length) | 0], u: .5, twig: 1 }; }
     const els = document.querySelectorAll(PERCH_SEL), ok = [];
     for (const el of els) {
       const r = el.getBoundingClientRect();
@@ -63,7 +67,7 @@
     const [el, r] = ok[(Math.random() * ok.length) | 0];
     return { el, u: R(.15, .85) };
   }
-  const perchPoint = t => { const r = t.el.getBoundingClientRect(); return { x: r.left + r.width * t.u, y: r.top + 1, ok: r.top > 80 && r.top < H - 30 && r.width > 0 }; };
+  const perchPoint = t => { const r = t.el.getBoundingClientRect(); if (t.twig || t.fl) return { x: r.left + r.width / 2, y: r.top + r.height / 2, ok: vis(r) }; return { x: r.left + r.width * t.u, y: r.top + 1, ok: r.top > 80 && r.top < H - 30 && r.width > 0 }; };
 
   /* ================= KELAS SERANGGA ================= */
   class Bug {
@@ -77,6 +81,7 @@
       this.z = (kind === "df" ? R(1, 1.15) : R(.95, 1.1)) * (small() ? .82 : 1);
       this.mode = "fly"; this.mt = R(.5, 1.5); this.amp = .4; this.openW = .6;
             this.perch = null; this.pt = 0; this.perchCd = R(3, 9);
+      this.fcd = R(3, 8); this.d = 0; this.fb = null; this.ft = 0;
       this.wp = { x: this.x, y: this.y }; this.newWp();
     }
     newWp(far) {
@@ -87,12 +92,22 @@
 
     update(dt) {
       this.t += dt;
+      if (this.fb) return this.flyby(dt);
+      /* ----- mengisap nektar: mendarat di bunga, kepala ke tengah, sayap melambat ----- */
+      if (this.mode === "feed") {
+        const p = perchPoint(this.perch), m = Math.hypot(mouse.x - this.x, mouse.y - this.y);
+        this.ft -= dt; this.x += (p.x - this.x) * Math.min(1, dt * 7); this.y += (p.y - this.y) * Math.min(1, dt * 7) + Math.sin(this.t * 4.1) * .08;
+        this.d *= .9; this.vx = this.vy = 0;
+        if (!p.ok || this.ft <= 0 || m < 100) { this.mode = "buzz"; this.mt = R(1, 2); this.fcd = R(8, 18); this.vy = -R(35, 60); this.vx = R(-45, 45); this.perch = null; this.newWp(true); }
+        else { this.h += Math.sin(this.t * 2.3 + this.n1) * dt * .5; this.ph += dt * 2 * Math.PI * (Math.sin(this.t * .9 + this.n2) > .55 ? 9 : 38); return; }
+      }
       const sp = Math.hypot(this.vx, this.vy);
       /* ----- hinggap ----- */
       if (this.mode === "perched") {
         const p = perchPoint(this.perch);
         const m = Math.hypot(mouse.x - this.x, mouse.y - this.y);
         this.pt -= dt; this.x = p.x; this.y = p.y;
+        if (this.perch.twig) this.h += angDiff(this.h, +this.perch.el.dataset.a || 0) * Math.min(1, dt * 6);
         if (!p.ok || this.pt <= 0 || m < 110) { this.mode = "fly"; this.perchCd = R(8, 18); this.vy = -R(30, 55); this.vx = R(-40, 40); this.mt = R(.8, 1.6); this.amp = 0; this.perch = null; this.newWp(true); }
         else { this.wing(dt, 0); return; }
       }
@@ -109,7 +124,7 @@
       if (this.perch) { const p = perchPoint(this.perch); if (!p.ok) { this.perch = null; this.newWp(); } else { tx = p.x; ty = p.y; } }
       let dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy) || 1;
       if (d < 36 && !this.perch) this.newWp();
-      if (this.perch && d < 9) { this.mode = "perched"; this.pt = R(3, 7); this.vx = this.vy = 0; return; }
+      if (this.perch && d < 9) { if (this.k === "bee") { this.mode = "feed"; this.ft = R(3, 6.5); } else { this.mode = "perched"; this.pt = R(3, 7); } this.vx = this.vy = 0; return; }
 
       let speed, acc;
       if (this.k === "df") { speed = this.mode === "dart" ? 215 : 0; acc = this.mode === "dart" ? 5 : 4; }
@@ -143,6 +158,20 @@
       this.wing(dt, s2);
     }
 
+    startFlyby() {
+      const l = this.x < W / 2;
+      this.perch = null; this.mode = "buzz";
+      this.fb = { t: 0, dur: R(3.4, 4.8), x0: this.x, y0: this.y, x1: l ? R(.55, .9) * W : R(.1, .45) * W, y1: R(.3, .7) * H, arc: R(40, 110) };
+    }
+    flyby(dt) {
+      const f = this.fb; f.t += dt; const p = Math.min(1, f.t / f.dur), e = p * p * (3 - 2 * p);
+      const nx = f.x0 + (f.x1 - f.x0) * e + Math.sin(p * 7 + this.n1) * 18, ny = f.y0 + (f.y1 - f.y0) * e - Math.sin(p * Math.PI) * f.arc + Math.sin(p * 11 + this.n2) * 8;
+      const vx = nx - this.x, vy = ny - this.y; this.x = nx; this.y = ny; this.vx = vx / dt; this.vy = vy / dt;
+      this.d = Math.sin(Math.PI * p);
+      if (Math.hypot(vx, vy) > .3) { const diff = angDiff(this.h, Math.atan2(vy, vx)); this.h += diff * Math.min(1, dt * 8); this.bank += (clamp(diff, -1, 1) * .7 - this.bank) * Math.min(1, dt * 5); }
+      this.wing(dt, 200);
+      if (p >= 1) { this.fb = null; this.d = 0; this.mt = R(1, 2); this.newWp(true); }
+    }
     wing(dt, s) {
       if (this.k === "df") {
         this.ph += dt * (this.mode === "perched" ? 0 : 2 * Math.PI * (this.mode === "hover" ? 26 : 22));
@@ -150,13 +179,13 @@
     }
 
     draw(g) {
-      const z = this.z, perched = this.mode === "perched";
+      const perched = this.mode === "perched", z = this.z * (1 + this.d * (small() ? 1 : 1.5)), dd = this.d;
       // bayangan lembut di permukaan (tidak saat hinggap)
       if (!perched) {
-        g.save(); g.translate(this.x + 14 * z, this.y + 20 * z); g.rotate(this.h);
-        const sr = (this.k === "df" ? 22 : 9) * z;
+        g.save(); g.translate(this.x + (14 + dd * 30) * this.z, this.y + (20 + dd * 46) * this.z); g.rotate(this.h);
+        const sr = (this.k === "df" ? 22 : 9) * z * (1 + dd * .5);
         const gr = g.createRadialGradient(0, 0, 0, 0, 0, sr);
-        gr.addColorStop(0, "rgba(0,0,0,.16)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+        gr.addColorStop(0, `rgba(0,0,0,${(.16 + dd * .14).toFixed(3)})`); gr.addColorStop(1, "rgba(0,0,0,0)");
         g.fillStyle = gr; g.scale(1, .55); g.beginPath(); g.arc(0, 0, sr, 0, TAU); g.fill(); g.restore();
       }
       g.save(); g.translate(this.x, this.y); g.rotate(this.h + Math.PI / 2 + (perched ? 0 : this.bank * .35));
@@ -213,6 +242,7 @@
       }
       // kaki
       g.strokeStyle = "#2a1c0b"; g.lineWidth = .7 * z; g.lineCap = "round";
+      if (this.mode === "feed") { g.strokeStyle = "#2a1c0b"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 2 * z, -6 * z); g.lineTo(s * 4.5 * z, -11 * z); g.moveTo(s * 3 * z, -3 * z); g.lineTo(s * 7 * z, -7 * z); g.stroke(); } }
       for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 3 * z, -2 * z); g.lineTo(s * 6.5 * z, 1 * z); g.moveTo(s * 3.4 * z, 1 * z); g.lineTo(s * 7 * z, 5 * z); g.stroke(); }
       // perut bergaris
       const ag = g.createRadialGradient(-1.5 * z, 4 * z, .5, 0, 6.5 * z, 7.6 * z); ag.addColorStop(0, "#ffd24a"); ag.addColorStop(1, "#c78205");
@@ -233,15 +263,17 @@
   }
 
   /* ================= POPULASI ================= */
-  const kinds = small() ? ["df", "bee", "bee"] : ["df", "df", "bee", "bee", "bee"];
+  const kinds = small() ? ["df", "bee", "bee"] : ["df", "df", "bee", "bee"];
   const bugs = kinds.map((k, i) => new Bug(k, i));
 
-  let last = 0, raf = 0;
+  let last = 0, raf = 0, slow = 0, fbCd = R(8, 14);
   function frame(ts) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    if (dt > .034) slow++; else if (slow > 0) slow--;
+    if (slow > 45 && bugs.length > 2) { bugs.pop(); slow = 0; document.documentElement.classList.add("bz-lite"); }
     for (const b of bugs) { b.update(dt); b.draw(ctx); }
   }
   const start = () => { if (!raf && !document.hidden && !mq.matches) { last = performance.now(); raf = requestAnimationFrame(frame); } };
@@ -251,6 +283,14 @@
   // coba hinggap secara berkala (kupu-kupu & capung)
   setInterval(() => {
     if (document.hidden) return;
+    for (const b of bugs) {                       // lebah: cari bunga terdekat
+      if (b.k !== "bee" || b.perch || b.fb || b.mode === "feed") continue;
+      if ((b.fcd -= 1) <= 0) { const f = pickFlower(b.x, b.y); if (f) b.perch = f; b.fcd = R(9, 20); }
+    }
+    if ((fbCd -= 1) <= 0 && !bugs.some(b => b.fb)) {   // sesekali melintas di depan layar
+      const c = bugs.filter(b => b.mode !== "perched" && b.mode !== "feed" && !b.perch); fbCd = R(22, 45);
+      if (c.length) c[(Math.random() * c.length) | 0].startFlyby();
+    }
     for (const b of bugs) {
       if (b.k !== "df" || b.mode === "perched" || b.perch) continue;
       b.perchCd -= 1; if (b.perchCd <= 0) { const t = pickPerch(); if (t) { b.perch = t; if (b.k === "df") b.mode = "dart"; } b.perchCd = R(10, 20); }
