@@ -1,6 +1,6 @@
 /* ADS (Abi Digital Solutions) — service worker (ringan): halaman utama bisa dibuka cepat & offline */
-const VER = "ads-v21";
-const CORE = ["./", "index.html", "style.css", "script.js", "bugs.js", "bonsai.js", "bonsai.css", "assets/bonsai/branch.webp", "assets/bonsai/root.webp", "assets/bonsai/plaque.webp", "assets/bonsai/wood-floor.webp", "assets/tex/wood-dark-tile.webp", "assets/tex/wood-light-tile.webp", "assets/hero-hp.webp", "assets/hero-pc.webp", "manifest.webmanifest", "favicon.png", "apple-touch-icon.png",
+const VER = "ads-v22";
+const CORE = ["./", "index.html", "style.css", "script.js", "bugs.js", "bonsai.js", "bonsai.css", "bonsai-data.js", "assets/bonsai/branch-dark.webp", "assets/bonsai/branch-light.webp", "assets/bonsai/branch-shadow.webp", "assets/bonsai/root-dark.webp", "assets/bonsai/root-light.webp", "assets/bonsai/root-shadow.webp", "assets/bonsai/ground-dark.webp", "assets/bonsai/ground-light.webp", "assets/bonsai/leaves-dark.webp", "assets/bonsai/leaves-light.webp", "assets/bonsai/plaque.webp", "assets/bonsai/wood-floor.webp", "assets/tex/wood-dark-tile.webp", "assets/tex/wood-light-tile.webp", "assets/hero-hp.webp", "assets/hero-pc.webp", "manifest.webmanifest", "favicon.png", "apple-touch-icon.png",
   "assets/logo-wide.webp", "assets/tex/wood-dark.webp", "assets/tex/wood-light.webp", "assets/tex/grain.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {

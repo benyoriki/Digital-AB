@@ -1,10 +1,15 @@
-# ADS (Abi Digital Solutions) — v21 "Living Bonsai: Akar Pohon"
-Semua fitur lama tetap: WhatsApp, tema terang/gelap, PWA, SEO, FAQ, form, portfolio, loader.
+# ADS (Abi Digital Solutions) — v22 "Living Roots"
+Semua fitur v21 tetap: WhatsApp, tema terang/gelap, PWA, SEO, FAQ, form, portfolio, loader. Service worker: `ads-v22`.
 
-## Baru di v21
-- Pohon diganti dengan pohon akar berpilin dari gambar yang Anda kirim: `assets/bonsai/root.webp` (footer, berdiri di lantai kayu + plakat ADS) dan `assets/bonsai/branch.webp` (hero, cabang masuk dari tepi kanan). Total aset bonsai ±350 KB, dimuat lazy di footer.
-- Latar halaman tetap tekstur kayu gelap/terang. Lebah hinggap di bunga kecil pada pohon, capung hinggap di ujung sulur.
-- Service worker: `ads-v21`.
+## Baru di v22
+- **Akar & cabang satu pohon, dua pencahayaan:** `assets/bonsai/root-{light,dark}.webp` dan `branch-{light,dark}.webp` diberi kontras kulit kayu, bayangan celah (AO), cahaya arah, dan rim light perunggu di tema gelap (bukan sekadar filter brightness). Hanya aset tema aktif yang dimuat.
+- **Integrasi ke kayu:** bayangan kontak + ambient yang mengikuti bentuk akar (`root-shadow.webp`, `branch-shadow.webp`), tanah, serpihan kulit kayu, kerikil dan lumut di pangkal (`ground-*.webp`), serta cahaya hangat di belakang pohon.
+- **Daun, ranting, bunga:** ranting tambahan dengan daun berurat (terang/bayangan) dan bunga 5 kelopak berbenang sari, dibuat dengan `tools/make_assets.py`. Titik target lebah/capung ada di `bonsai-data.js` sebagai elemen tak terlihat; daun bergoyang pelan bergantian (`.bz-lv`).
+- **Serangga:** sprite lebah (bulu, mata, antena, kaki, urat sayap) dan capung (mata besar, abdomen bersegmen, 4 sayap berurat) digambar sekali lalu dipakai ulang. Lebah mendarat di bunga, kaki bergerak, sayap melambat; capung hinggap sejajar ranting.
+- **3 layer kedalaman:** belakang (canvas di bawah teks & pohon), tengah, depan (melintas dekat layar: membesar, bayangan kuat, sedikit blur). Maks 4 serangga di PC, 3 di HP; otomatis berkurang saat FPS rendah; berhenti saat tab tersembunyi, reduced-motion, hemat data.
+
+## Mengubah aset
+`python3 tools/make_assets.py` (butuh numpy, opencv-python, Pillow) membuat ulang semua aset dari gambar sumber.
 
 ## Pasang
 Upload SEMUA isi folder ke root repo GitHub (termasuk `assets/bonsai/`, `bonsai.js`, `bonsai.css`), buka sekali lalu muat ulang.
